@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Max AI - The Ultimate AI Companion</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#f0f0f0;
+  --text:#222;
+  --card-bg:rgba(255,255,255,0.15);
+  --accent:#007aff;
+  --glass-bg:rgba(255,255,255,0.2);
+  --toast-bg:#ff3b30;
+  --transition:cubic-bezier(.645,.045,.355,1);
+}
+body.dark{
+  --bg:#1c1c1e;
+  --text:#f2f2f7;
+  --card-bg:rgba(255,255,255,0.12);
+  --accent:#0a84ff;
+  --glass-bg:rgba(255,255,255,0.15);
+  --toast-bg:#ff453a;
+}
+body{
+  margin:0;
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  transition:background .3s var(--transition),color .3s var(--transition);
+}
+canvas#bgCanvas{
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+}
+.navbar{
+  position:sticky;
+  top:1rem;
+  display:flex;
+  gap:1rem;
+  padding:0.75rem 1rem;
+  backdrop-filter:blur(22px);
+  background:var(--glass-bg);
+  border-radius:16px;
+  margin:0 1rem;
+  z-index:10;
+}
+.pill{
+  padding:0.5rem 1rem;
+  border-radius:9999px;
+  background:var(--accent);
+  color:#fff;
+  text-decoration:none;
+  font-size:0.9rem;
+  transition:background .3s var(--transition);
+}
+.pill:hover{background:rgba(0,0,0,0.1);}
+.theme-toggle{
+  margin-left:auto;
+  background:transparent;
+  border:none;
+  cursor:pointer;
+  padding:0.5rem;
+  color:var(--text);
+}
+.theme-toggle svg{width:24px;height:24px;}
+.hero{
+  padding:4rem 2rem;
+  text-align:center;
+}
+.hero h1{
+  font-size:clamp(2rem,4vw,4rem);
+  margin:0;
+}
+.hero p{
+  font-size:clamp(1rem,2vw,1.5rem);
+  margin:0.5rem 0 2rem;
+}
+.metrics{
+  display:flex;
+  justify-content:center;
+  gap:2rem;
+  flex-wrap:wrap;
+}
+.metric{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  font-size:clamp(1rem,2vw,1.5rem);
+}
+.metric .value{
+  font-size:clamp(1.5rem,3vw,2.5rem);
+  font-weight:bold;
+}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+  gap:1.5rem;
+  padding:2rem;
+}
+.card{
+  background:var(--card-bg);
+  backdrop-filter:blur(22px);
+  border-radius:24px;
+  padding:1.5rem;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  color:var(--text);
+  transition:transform .3s var(--transition);
+}
+.card:hover{transform:translateY(-5px);}
+.card h3{margin:0 0 0.5rem;}
+.card p{flex:1;margin:0 0 1rem;}
+.cta{
+  align-self:flex-start;
+  padding:0.5rem 1rem;
+  border-radius:9999px;
+  background:var(--accent);
+  color:#fff;
+  border:none;
+  cursor:pointer;
+  transition:background .3s var(--transition);
+}
+.cta:hover{background:rgba(0,0,0,0.1);}
+.workspace{
+  padding:2rem;
+}
+.tabs{
+  display:flex;
+  gap:1rem;
+  margin-bottom:1rem;
+}
+.tab{
+  padding:0.5rem 1rem;
+  border-radius:9999px;
+  background:var(--glass-bg);
+  color:var(--text);
+  border:none;
+  cursor:pointer;
+  transition:background .3s var(--transition);
+}
+.tab.active{background:var(--accent);color:#fff;}
+.search{
+  padding:0.5rem 1rem;
+  border-radius:9999px;
+  border:none;
+  width:100%;
+  max-width:400px;
+  background:var(--glass-bg);
+  color:var(--text);
+  font-size:1rem;
+}
+.modal{
+  position:fixed;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:rgba(0,0,0,0.5);
+  backdrop-filter:blur(22px);
+}
+.modal.hidden{display:none;}
+.modal-content{
+  background:var(--card-bg);
+  backdrop-filter:blur(22px);
+  border-radius:24px;
+  padding:2rem;
+  position:relative;
+  max-width:500px;
+  width:90%;
+}
+.close{
+  position:absolute;
+  top:1rem;
+  right:1rem;
+  background:transparent;
+  border:none;
+  cursor:pointer;
+  color:var(--text);
+}
+.toast{
+  position:fixed;
+  bottom:1rem;
+  left:50%;
+  transform:translateX(-50%);
+  background:var(--toast-bg);
+  color:#fff;
+  padding:0.75rem 1.5rem;
+  border-radius:9999px;
+  opacity:0;
+  transition:opacity .3s var(--transition);
+}
+.toast.show{opacity:1;}
+footer{
+  padding:2rem;
+  text-align:center;
+  font-size:clamp(0.8rem,1vw,1rem);
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none !important;}
+}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<nav class="navbar">
+  <a href="#" class="pill">Home</a>
+  <a href="#" class="pill">Features</a>
+  <a href="#" class="pill">Docs</a>
+  <a href="#" class="pill">Contact</a>
+  <button class="theme-toggle" aria-label="Toggle Theme">
+    <svg id="themeIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v2m0 14v2m8.485-8.485h-2M4.485 12.485h-2m12.728-6.364l-1.414 1.414M6.707 17.657l-1.414 1.414m0-12.728l1.414 1.414M17.657 17.657l1.414 1.414M12 7a5 5 0 100 10 5 5 0 000-10z"/></svg>
+  </button>
+</nav>
+<header class="hero">
+  <h1>Max AI</h1>
+  <p>Unleash the power of AI in your workflow.</p>
+  <div class="metrics">
+    <div class="metric"><span class="value" id="metric1">0</span><span class="label">Users</span></div>
+    <div class="metric"><span class="value" id="metric2">0</span><span class="label">Projects</span></div>
+    <div class="metric"><span class="value" id="metric3">0</span><span class="label">Tasks Completed</span></div>
+  </div>
+</header>
+<section id="features" class="grid">
+  <div class="card" data-title="ChatGPT Integration" data-description="Seamlessly integrate GPT-4 into your apps." data-category="AI">
+    <h3>ChatGPT Integration</h3>
+    <p>Seamlessly integrate GPT-4 into your apps.</p>
+    <button class="cta">Learn More</button>
+  </div>
+  <div class="card" data-title="Image Generation" data-description="Generate stunning images with DALL·E 3." data-category="Creative">
+    <h3>Image Generation</h3>
+    <p>Generate stunning images with DALL·E 3.</p>
+    <button class="cta">Learn More</button>
+  </div>
+  <div class="card" data-title="Data Analysis" data-description="Analyze datasets with advanced ML models." data-category="Analytics">
+    <h3>Data Analysis</h3>
+    <p>Analyze datasets with advanced ML models.</p>
+    <button class="cta">Learn More</button>
+  </div>
+  <div class="card" data-title="Voice Assistant" data-description="Create voice-controlled applications." data-category="AI">
+    <h3>Voice Assistant</h3>
+    <p>Create voice-controlled applications.</p>
+    <button class="cta">Learn More</button>
+  </div>
+  <div class="card" data-title="Code Generation" data-description="Generate code snippets in multiple languages." data-category="Developer">
+    <h3>Code Generation</h3>
+    <p>Generate code snippets in multiple languages.</p>
+    <button class="cta">Learn More</button>
+  </div>
+  <div class="card" data-title="Analytics Dashboard" data-description="Visualize data with interactive dashboards." data-category="Analytics">
+    <h3>Analytics Dashboard</h3>
+    <p>Visualize data with interactive dashboards.</p>
+    <button class="cta">Learn More</button>
+  </div>
+</section>
+<section class="workspace">
+  <div class="tabs">
+    <button class="tab active" data-filter="all">All</button>
+    <button class="tab" data-filter="AI">AI</button>
+    <button class="tab" data-filter="Creative">Creative</button>
+    <button class="tab" data-filter="Analytics">Analytics</button>
+    <button class="tab" data-filter="Developer">Developer</button>
+  </div>
+  <input type="search" class="search" placeholder="Search features..." id="searchInput">
+</section>
+<div id="modal" class="modal hidden">
+  <div class="modal-content">
+    <button class="close" aria-label="Close"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    <h2 id="modalTitle"></h2>
+    <p id="modalDescription"></p>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+<footer>
+  © 2026 Max AI. All rights reserved.
+</footer>
+<script>
+(() => {
+  const body = document.body;
+  const themeToggle = document.querySelector('.theme-toggle');
+  const themeIcon = document.getElementById('themeIcon');
+  const toast = document.getElementById('toast');
+  const modal = document.getElementById('modal');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalDescription = document.getElementById('modalDescription');
+  const closeModal = modal.querySelector('.close');
+  const metricElems = [document.getElementById('metric1'), document.getElementById('metric2'), document.getElementById('metric3')];
+  const cards = document.querySelectorAll('.card');
+  const tabs = document.querySelectorAll('.tab');
+  const searchInput = document.getElementById('searchInput');
+  const canvas = document.getElementById('bgCanvas');
+  const ctx = canvas.getContext('2d');
+  let bubbles = [];
+  const bubbleCount = 30;
+  const colors = ['#ff6b6b','#feca57','#48dbfb','#1dd1a1','#5f27cd'];
+  const metrics = [0,0,0];
+  // Theme
+  const initTheme = () => {
+    const saved = localStorage.getItem('theme');
+    if(saved) body.classList.add(saved);
+    updateIcon();
+  };
+  const toggleTheme = () => {
+    body.classList.toggle('dark');
+    const theme = body.classList.contains('dark') ? 'dark' : 'light';
+    localStorage.setItem('theme', theme);
+    updateIcon();
+    showToast(`Switched to ${theme} mode`);
+  };
+  const updateIcon = () => {
+    if(body.classList.contains('dark')){
+      themeIcon.innerHTML = '<path d="M12 3v2m0 14v2m8.485-8.485h-2M4.485 12.485h-2m12.728-6.364l-1.414 1.414M6.707 17.657l-1.414 1.414m0-12.728l1.414 1.414M17.657 17.657l1.414 1.414M12 7a5 5 0 100 10 5 5 0 000-10z"/>';
+    } else {
+      themeIcon.innerHTML = '<path d="M12 3a9 9 0 000 18 9 9 0 000-18z"/>';
+    }
+  };
+  // Toast
+  const showToast = (msg) => {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(()=>{toast.classList.remove('show');},3000);
+  };
+  // Modal
+  const openModal = (title, desc) => {
+    modalTitle.textContent = title;
+    modalDescription.textContent = desc;
+    modal.classList.remove('hidden');
+    showToast(`Opened ${title}`);
+  };
+  const closeModalFunc = () => {
+    modal.classList.add('hidden');
+    showToast('Closed modal');
+  };
+  // Metrics
+  const updateMetrics = () => {
+    metrics.forEach((v,i)=>{ metrics[i] += Math.floor(Math.random()*10+1); metricElems[i].textContent = metrics[i]; });
+  };
+  // Search & Tabs
+  const filterCards = () => {
+    const query = searchInput.value.toLowerCase();
+    const activeTab = document.querySelector('.tab.active').dataset.filter;
+    cards.forEach(card=>{
+      const title = card.dataset.title.toLowerCase();
+      const category = card.dataset.category;
+      const matches = title.includes(query);
+      const categoryMatch = activeTab==='all' || category===activeTab;
+      card.style.display = (matches && categoryMatch) ? '' : 'none';
+    });
+  };
+  // Canvas bubbles
+  const resizeCanvas = () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  };
+  const createBubbles = () => {
+    for(let i=0;i<bubbleCount;i++){
+      bubbles.push({
+        x: Math.random()*canvas.width,
+        y: Math.random()*canvas.height,
+        r: Math.random()*30+10,
+        speedX: (Math.random()-0.5)*0.5,
+        speedY: (Math.random()-0.5)*0.5,
+        color: colors[Math.floor(Math.random()*colors.length)]
+      });
+    }
+  };
+  const drawBubbles = () => {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    bubbles.forEach(b=>{
+      b.x += b.speedX;
+      b.y += b.speedY;
+      if(b.x<0||b.x>canvas.width) b.speedX *= -1;
+      if(b.y<0||b.y>canvas.height) b.speedY *= -1;
+      const gradient = ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r);
+      gradient.addColorStop(0,b.color);
+      gradient.addColorStop(1,'rgba(255,255,255,0)');
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(b.x,b.y,b.r,0,Math.PI*2);
+      ctx.fill();
+    });
+    requestAnimationFrame(drawBubbles);
+  };
+  // Event Listeners
+  themeToggle.addEventListener('click',toggleTheme);
+  closeModal.addEventListener('click',closeModalFunc);
+  modal.addEventListener('click',e=>{ if(e.target===modal) closeModalFunc(); });
+  document.querySelectorAll('.cta').forEach(btn=>{
+    btn.addEventListener('click',e=>{
+      const card = e.target.closest('.card');
+      openModal(card.dataset.title, card.dataset.description);
+    });
+  });
+  tabs.forEach(tab=>{
+    tab.addEventListener('click',()=>{
+      tabs.forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      filterCards();
+    });
+  });
+  searchInput.addEventListener('input',filterCards);
+  // Init
+  initTheme();
+  updateMetrics();
+  setInterval(updateMetrics,2000);
+  resizeCanvas();
+  createBubbles();
+  drawBubbles();
+  window.addEventListener('resize',resizeCanvas);
+})();
+</script>
+</body>
+</html>
